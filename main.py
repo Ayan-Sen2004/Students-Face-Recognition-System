@@ -1,12 +1,16 @@
 # GUI FILE
-
-import os
 from tkinter import *
+from tkinter import messagebox
+import os
 from tkinter import ttk
 from PIL import Image, ImageTk, ImageSequence
 from student import Student
 from train import Train
 from face_recognization import Face_Recognition
+from attendance import Attendance
+from developer import Developer
+from help_desk import Helpdesk
+
 
 # Making class
 class Face_Recognition_System:
@@ -106,10 +110,10 @@ class Face_Recognition_System:
         img5=img5.resize((220, 220),Image.Resampling.LANCZOS)
         self.photoimg5=ImageTk.PhotoImage(img5)
 
-        b3=Button(self.canvas,image=self.photoimg5, cursor="hand2")
+        b3=Button(self.canvas,image=self.photoimg5, cursor="hand2",command=self.stu_attendence)
         b3.place(x=800,y=50, width=220, height=220)
 
-        b3_3=Button(self.canvas, text="Student Attendance", cursor="hand2", font=("times new roman",15,"bold"),bg="#EEBB21",fg="white")
+        b3_3=Button(self.canvas, text="Student Attendance", cursor="hand2",command=self.stu_attendence, font=("times new roman",15,"bold"),bg="#EEBB21",fg="white")
         b3_3.place(x=800,y=250,width=220,height=40)
 
 
@@ -118,10 +122,10 @@ class Face_Recognition_System:
         img6=img6.resize((220, 220),Image.Resampling.LANCZOS)
         self.photoimg6=ImageTk.PhotoImage(img6)
 
-        b4=Button(self.canvas,image=self.photoimg6, cursor="hand2")
+        b4=Button(self.canvas,image=self.photoimg6, cursor="hand2",command=self.help)
         b4.place(x=1100,y=50, width=220, height=220)
 
-        b3_3=Button(self.canvas, text="Help Desk", cursor="hand2", font=("times new roman",15,"bold"),bg="#0FF93E",fg="white")
+        b3_3=Button(self.canvas, text="Help Desk", cursor="hand2", command=self.help,font=("times new roman",15,"bold"),bg="#0FF93E",fg="white")
         b3_3.place(x=1100,y=250,width=220,height=40)
 
         # Next row
@@ -161,11 +165,11 @@ class Face_Recognition_System:
         self.developer_index = 0
 
         # Create button with first frame
-        self.developer_btn = Button(self.canvas, image=self.developer_frames[0], cursor="hand2")
+        self.developer_btn = Button(self.canvas, image=self.developer_frames[0], cursor="hand2", command=self.developer_details)
         self.developer_btn.place(x=800, y=325, width=220, height=220)
 
         # Text below the button
-        self.developer_btn_txt = Button(self.canvas, text="Developer", cursor="hand2",font=("times new roman", 15, "bold"), bg="#21BFEF", fg="white")
+        self.developer_btn_txt = Button(self.canvas, text="Developer", cursor="hand2", command=self.developer_details,font=("times new roman", 15, "bold"), bg="#21BFEF", fg="white")
         self.developer_btn_txt.place(x=800, y=530, width=220, height=40)
 
         # Start animation
@@ -176,10 +180,10 @@ class Face_Recognition_System:
         img9=img9.resize((220, 220),Image.Resampling.LANCZOS)
         self.photoimg9=ImageTk.PhotoImage(img9)
 
-        b6=Button(self.canvas,image=self.photoimg9, cursor="hand2")
+        b6=Button(self.canvas,image=self.photoimg9, cursor="hand2",command=self.iExit)
         b6.place(x=1100,y=325, width=220, height=220)
 
-        b4_4=Button(self.canvas, text="Exit", cursor="hand2", font=("times new roman",15,"bold"),bg="#F30D0D",fg="white")
+        b4_4=Button(self.canvas, text="Exit", cursor="hand2", command=self.iExit, font=("times new roman",15,"bold"),bg="#F30D0D",fg="white")
         b4_4.place(x=1100,y=530,width=220,height=40)
 
     def open_mig(self):
@@ -187,6 +191,12 @@ class Face_Recognition_System:
 
 
     # ======= Functions buttons =======
+
+    # Developer button fun
+    def developer_details(self):
+        self.new_window=Toplevel(self.root)
+        self.app=Developer(self.new_window)
+
     # Student button
     def student_details(self):
         self.new_window=Toplevel(self.root)
@@ -202,12 +212,25 @@ class Face_Recognition_System:
         self.new_window=Toplevel(self.root)
         self.app=Face_Recognition(self.new_window)
 
-
+    def stu_attendence(self):
+        self.new_window=Toplevel(self.root)
+        self.app=Attendance(self.new_window)
 
     def animate_gif(self):
         self.frame_index = (self.frame_index + 1) % len(self.frames)
         self.canvas.itemconfig(self.bg_image, image=self.frames[self.frame_index])
         self.root.after(30, self.animate_gif)  # Adjust speed (lower = faster)
+
+    def help(self):
+        self.new_window=Toplevel(self.root)
+        self.app=Helpdesk(self.new_window)
+
+    def iExit(self):
+        confirm = messagebox.askyesno("Close window", "Are you sure you want to exit?")
+        if confirm:
+            self.root.destroy()
+        else:
+            return
 
     # For animated face Deteaction button
     def animate_face_btn(self):

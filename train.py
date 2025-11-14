@@ -53,41 +53,71 @@ class Train:
 
     def train_classifire(self):
         data_dir = r"D:\Student Face Recog system\data"
+        
+        # Check if directory exists
+        if not os.path.exists(data_dir):
+            messagebox.showerror("Error", f"Data directory not found: {data_dir}")
+            return
+            
         path=[os.path.join(data_dir, file) for file in os.listdir(data_dir)]
 
         faces=[]
         ids=[]
+        
+        # Dictionary to map registration numbers to numeric IDs
+        reg_to_id = {}
+        next_id = 0
 
         for image in path:
-            img=Image.open(image).convert('L') # Gray scale image
-            imageNp=np.array(img,'uint8')
-            id = int(os.path.split(image)[1].split('.')[1])  # extract reg no
+            try:
+                img=Image.open(image).convert('L') # Gray scale image
+                imageNp=np.array(img,'uint8')
+                
+                filename = os.path.split(image)[1]
+                parts = filename.split('.')
+                
+                # Check if file format is correct: user.REGISTRATION.NUMBER.jpg
+                if len(parts) >= 3:
+                    reg_number = parts[1]  # Get registration number as string
+                    
+                    # Map registration number to a numeric ID
+                    if reg_number not in reg_to_id:
+                        reg_to_id[reg_number] = next_id
+                        next_id += 1
+                    
+                    id = reg_to_id[reg_number]
+                    
+                    faces.append(imageNp)
+                    ids.append(id)
+                    cv2.imshow("Training", imageNp)
+                    cv2.waitKey(1)
+                else:
+                    print(f"Skipping invalid filename format: {filename}")
+                    
+            except Exception as e:
+                print(f"Error processing {image}: {str(e)}")
+                continue
 
-            filename = os.path.split(image)[1]
-            parts = filename.split('.')
+        cv2.destroyAllWindows()
+        
+        # Check if we have training data
+        if len(faces) == 0:
+            messagebox.showerror("Error", "No valid training images found!\nMake sure images are in the 'data' folder.")
+            return
 
-            if len(parts) >= 3 and parts[1].isdigit():
-                id = int(os.path.split(image)[1].split('.')[1])
-                faces.append(imageNp)
-                ids.append(id)
-                cv2.imshow("Training", imageNp)
-                cv2.waitKey(10)
-            else:
-                print(f"Skipping invalid file: {filename}")
-
-
-            faces.append(imageNp)
-            ids.append(id)
-            cv2.imshow("Training",imageNp)
-            cv2.waitKey(10) #Press enter to close window
         ids=np.array(ids)
 
-        # Train the clissifire and save
+        # Train the classifier and save
         clf=cv2.face.LBPHFaceRecognizer_create()
         clf.train(faces,ids)
         clf.write("classifier.xml")
-        cv2.destroyAllWindows()
-        messagebox.showinfo("Result","Training dataset completed.")
+        
+        # Save the registration number mapping
+        import pickle
+        with open("reg_to_id.pkl", "wb") as f:
+            pickle.dump(reg_to_id, f)
+        
+        messagebox.showinfo("Result", f"Training dataset completed!\nTrained on {len(faces)} images from {len(reg_to_id)} students.")
 
     def animate_gif(self):
         self.frame_index = (self.frame_index + 1) % len(self.frames)

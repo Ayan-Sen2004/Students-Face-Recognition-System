@@ -16,6 +16,7 @@ class Student:
         # Heading 
         title_lbl=Label(self.root,text="STUDENT MANAGEMENT WINDOW",font=("times new roman",35,"bold"),bg="#9216F0", fg="#FBFBFF")
         title_lbl.place(x=0,y=0,width=1552,height=45)
+        
         # Variables
         self.var_dep=StringVar()
         self.var_year=StringVar()
@@ -52,7 +53,7 @@ class Student:
         f_lbl.place(x=510,y=48, width=510, height=130)
 
         # 3rd Image
-        img3=Image.open(r"D:\Student Face Recog system\Images\Top student 3.webp")
+        img3=Image.open(r"D:\Student Face Recog system\Images\Top student image 2.webp")
         img3=img3.resize((530, 130),Image.Resampling.LANCZOS)
         self.photoimg3=ImageTk.PhotoImage(img3)
 
@@ -67,7 +68,7 @@ class Student:
         bg_img4=Label(self.root, image=self.photoimg4)
         bg_img4.place(x=0,y=175, width=1552, height=650)
 
-        # Secondary white background
+        # Secondary white background/frame
         main_frame=Frame(bg_img4,bd=2)
         main_frame.place(x=5,y=5,width=1523,height=600)
 
@@ -217,9 +218,6 @@ class Student:
         # on the next row
         take_photo_btn=Button(btn_frame,command=self.generate_dataset,text="Take Photo Sample",width=20,font=("times new roman",12,"bold"),bg="#891ac4",fg="white")
         take_photo_btn.grid(row=1,column=0,padx=3)
-
-        update_photo_btn=Button(btn_frame,text="Update Photo Sample",width=20,font=("times new roman",12,"bold"),bg="#29bccc",fg="white")
-        update_photo_btn.grid(row=1,column=1)
         
 
         # Right label Frame
@@ -474,89 +472,107 @@ class Student:
             messagebox.showerror("Error","Valid reg no is required !",parent=self.root)
             return
 
-        else:
-            try:
-                conn = mysql.connector.connect(host="localhost",username="root",password="Ayan@123",database="face_recognizer")
-                my_cursor = conn.cursor()
-                my_cursor.execute("SELECT * FROM students")
-                myresult=my_cursor.fetchall()
-                id=0
-                for x in myresult:
-                    id+=1
-                my_cursor.execute("Update students SET dep=%s, year=%s,sem=%s,name=%s,roll=%s,admit=%s,gender=%s,dob=%s,email=%s,phone=%s,address=%s,teacher=%s,photo=%s WHERE reg=%s",(
-                        self.var_dep.get(),
-                        self.var_year.get(),
-                        self.var_sem.get(),
-                        self.var_name.get(),
-                        self.var_roll.get(),
-                        self.var_admit.get(),
-                        self.var_gender.get(),
-                        self.var_dob.get(),
-                        self.var_email.get(),
-                        self.var_phone.get(),
-                        self.var_address.get(),
-                        self.var_teacher.get(),
-                        self.var_radio1.get(),
-                        self.var_reg.get()
-                    ))
-                conn.commit()
-                self.fetch_data()
-                self.reset_data()
-                conn.close()
+        try:
+            conn = mysql.connector.connect(host="localhost",username="root",password="Ayan@123",database="face_recognizer")
+            my_cursor = conn.cursor()
+            my_cursor.execute("SELECT * FROM students")
+            myresult=my_cursor.fetchall()
+            id=0
+            for x in myresult:
+                id+=1
+            my_cursor.execute("Update students SET dep=%s, year=%s,sem=%s,name=%s,roll=%s,admit=%s,gender=%s,dob=%s,email=%s,phone=%s,address=%s,teacher=%s,photo=%s WHERE reg=%s",(
+                    self.var_dep.get(),
+                    self.var_year.get(),
+                    self.var_sem.get(),
+                    self.var_name.get(),
+                    self.var_roll.get(),
+                    self.var_admit.get(),
+                    self.var_gender.get(),
+                    self.var_dob.get(),
+                    self.var_email.get(),
+                    self.var_phone.get(),
+                    self.var_address.get(),
+                    self.var_teacher.get(),
+                    self.var_radio1.get(),
+                    self.var_reg.get()
+                ))
+            conn.commit()
+            self.fetch_data()
+            conn.close()
 
+            # Load predifined data on face frontals form opencv
+            face_classifier=cv2.CascadeClassifier("haarcascade_frontalface_default.xml")
+            
+            # Check if cascade loaded successfully
+            if face_classifier.empty():
+                messagebox.showerror("Error", "Failed to load haarcascade_frontalface_default.xml\nMake sure the file is in the same directory as this script.", parent=self.root)
+                return
 
-                # Load predifined data on face frontals form opencv
+            def face_cropped(img):
+                gray=cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
+                faces=face_classifier.detectMultiScale(gray,1.3,5)
 
-                face_classifire=cv2.CascadeClassifier("haarcascade_frontalface_default.xml")
-
-                def face_cropped(img):
-                    gray=cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
-                    faces=face_classifire.detectMultiScale(gray,1.3,5)
-
-                    # Scalling factor=1.3
-                    #Minimum neighbor=5
-
-                    for (x,y,w,h) in faces:
-                        face_cropped=img[y:y+h,x:x+w]
-                        return face_cropped
-                    
-                # Open camera
-                cap=cv2.VideoCapture(0)
-                img_id=0
-                print("DEBUG - Registration Number:", self.var_reg.get())
-                student_id=self.var_reg.get().strip()
-                if student_id == "":
-                    messagebox.showerror("Error", "Valid Registration Number is required!", parent=self.root)
-                    return
+                for (x,y,w,h) in faces:
+                    face_cropped=img[y:y+h,x:x+w]
+                    return face_cropped
+                return None
                 
-                while True:
-                    ret, my_frame=cap.read()
-                    if face_cropped(my_frame) is not None:
-                        img_id+=1
-                        face=cv2.resize(face_cropped(my_frame),(450,450))
-                        face=cv2.cvtColor(face,cv2.COLOR_BGR2GRAY)
-                        file_name_path = f"data/user.{student_id}.{img_id}.jpg"
+            # Open camera
+            print("Attempting to open camera...")
+            cap=cv2.VideoCapture(0)
+            
+            # Check if camera opened successfully
+            if not cap.isOpened():
+                print("Camera 0 failed, trying camera 1...")
+                cap=cv2.VideoCapture(1)
+                
+            if not cap.isOpened():
+                messagebox.showerror("Error", "Cannot open camera!\n\nPossible solutions:\n1. Check if another app is using the camera\n2. Check camera permissions\n3. Try closing Zoom/Teams/Skype", parent=self.root)
+                return
+            
+            print("Camera opened successfully!")
+            img_id=0
+            student_id=self.var_reg.get().strip()
+            
+            while True:
+                ret, my_frame=cap.read()
+                
+                if not ret:
+                    print("Failed to grab frame")
+                    break
+                    
+                # Show the original frame too for debugging
+                cv2.imshow("Camera Feed", my_frame)
+                
+                cropped_face = face_cropped(my_frame)
+                if cropped_face is not None:
+                    img_id+=1
+                    face=cv2.resize(cropped_face,(450,450))
+                    face=cv2.cvtColor(face,cv2.COLOR_BGR2GRAY)
+                    file_name_path = f"data/user.{student_id}.{img_id}.jpg"
 
-                        cv2.imwrite(file_name_path,face)
-                        cv2.putText(face,str(img_id),(50, 50),cv2.FONT_HERSHEY_COMPLEX,2,(0,255,0),2)
-                        cv2.imshow("Croped Face",face)
+                    cv2.imwrite(file_name_path,face)
+                    cv2.putText(face,str(img_id),(50, 50),cv2.FONT_HERSHEY_COMPLEX,2,(0,255,0),2)
+                    cv2.imshow("Cropped Face",face)
+                    print(f"Captured image {img_id}/100")
 
-                    if cv2.waitKey(1)==13 or img_id==100:
-                        break
+                if cv2.waitKey(1)==13 or img_id==100:
+                    break
 
-                cap.release()
-                self.reset_data()    # reset only at the very end
-                cv2.destroyAllWindows()
-                messagebox.showinfo("Result","Generating data set completed!!")
-                self.reset_data()    # reset only at the very end
+            cap.release()
+            cv2.destroyAllWindows()
+            messagebox.showinfo("Result",f"Generating data set completed!\nCaptured {img_id} images.")
+            self.reset_data()
+
+        except Exception as e:
+            messagebox.showerror("Error",f"Due to:{str(e)}",parent=self.root)
+            print(f"Exception: {str(e)}")
+            import traceback
+            traceback.print_exc()
 
 
-            except Exception as e:
-                messagebox.showerror("Error",f"Due to:{str(e)}",parent=self.root)
 
-
-
-    # Run 
+# Run 
 if __name__=="__main__":
     root=Tk()
     obj=Student(root)
