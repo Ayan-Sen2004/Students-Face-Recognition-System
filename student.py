@@ -272,9 +272,6 @@ class Student:
         scroll_x.config(command=self.student_table.xview)
         scroll_y.config(command=self.student_table.yview)
 
-        # Increase scroll place
-        self.student_table.configure(xscrollcommand=500, yscrollcommand=100)
-
         # Heading Showing
         self.student_table.heading("dep",text="Department")
         self.student_table.heading("year",text="Year")
@@ -322,8 +319,8 @@ class Student:
             try:
                 conn = mysql.connector.connect(
                 host="localhost",
-                username="root",   # your MySQL username
-                password="Ayan@123",   # your MySQL password
+                username="root",
+                password="Ayan@123",
                 database="face_recognizer")
                 my_cursor = conn.cursor()
                 my_cursor.execute("INSERT INTO students VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", (
@@ -463,7 +460,7 @@ class Student:
         self.var_teacher.set("")
         self.var_radio1.set("")
 
-    # Generate Data Set & Photo sample
+        
     def generate_dataset(self):
         print("DEBUG - Registration Number:", self.var_reg.get())
 
@@ -500,28 +497,17 @@ class Student:
             self.fetch_data()
             conn.close()
 
-            # Load predifined data on face frontals form opencv
+            # Load haar cascade
             face_classifier=cv2.CascadeClassifier("haarcascade_frontalface_default.xml")
             
-            # Check if cascade loaded successfully
             if face_classifier.empty():
                 messagebox.showerror("Error", "Failed to load haarcascade_frontalface_default.xml\nMake sure the file is in the same directory as this script.", parent=self.root)
                 return
 
-            def face_cropped(img):
-                gray=cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
-                faces=face_classifier.detectMultiScale(gray,1.3,5)
-
-                for (x,y,w,h) in faces:
-                    face_cropped=img[y:y+h,x:x+w]
-                    return face_cropped
-                return None
-                
             # Open camera
             print("Attempting to open camera...")
             cap=cv2.VideoCapture(0)
             
-            # Check if camera opened successfully
             if not cap.isOpened():
                 print("Camera 0 failed, trying camera 1...")
                 cap=cv2.VideoCapture(1)
@@ -531,38 +517,116 @@ class Student:
                 return
             
             print("Camera opened successfully!")
-            img_id=0
-            student_id=self.var_reg.get().strip()
+
             
-            while True:
-                ret, my_frame=cap.read()
-                
+            # Create a Tkinter Toplevel window to show the camera feed
+            
+            cam_win = Toplevel(self.root)
+            cam_win.title("Camera Feed - Capturing Face Samples")
+            cam_win.resizable(False, False)
+
+            # Status label at top
+            status_lbl = Label(cam_win,
+                               text="Initializing camera...",
+                               font=("times new roman", 13, "bold"),
+                               bg="#001f3f", fg="cyan")
+            status_lbl.pack(fill=X)
+
+            # Two side-by-side labels full feed/cropped face
+            frame_container = Frame(cam_win, bg="black")
+            frame_container.pack()
+
+            feed_lbl = Label(frame_container, bg="black")
+            feed_lbl.grid(row=0, column=0, padx=5, pady=5)
+
+            crop_lbl = Label(frame_container, bg="black",
+                             width=200, height=200)
+            crop_lbl.grid(row=0, column=1, padx=5, pady=5)
+
+            # Stop button
+            self._capture_running = True
+
+            def stop_capture():
+                self._capture_running = False
+
+            stop_btn = Button(cam_win, text="Stop / Done",
+                              command=stop_capture,
+                              font=("times new roman", 12, "bold"),
+                              bg="red", fg="white", cursor="hand2")
+            stop_btn.pack(pady=5)
+
+            # Make sure closing the window also stops the loop
+            cam_win.protocol("WM_DELETE_WINDOW", stop_capture)
+
+            img_id = 0
+            student_id = self.var_reg.get().strip()
+
+            def capture_loop():
+                nonlocal img_id
+
+                if not self._capture_running or img_id >= 100:
+                    # Capture finished
+                    cap.release()
+                    cam_win.destroy()
+                    messagebox.showinfo(
+                        "Result",
+                        f"Generating data set completed!\nCaptured {img_id} images.",
+                        parent=self.root
+                    )
+                    self.reset_data()
+                    return
+
+                ret, my_frame = cap.read()
                 if not ret:
                     print("Failed to grab frame")
-                    break
-                    
-                # Show the original frame too for debugging
-                cv2.imshow("Camera Feed", my_frame)
-                
-                cropped_face = face_cropped(my_frame)
-                if cropped_face is not None:
-                    img_id+=1
-                    face=cv2.resize(cropped_face,(450,450))
-                    face=cv2.cvtColor(face,cv2.COLOR_BGR2GRAY)
+                    cap.release()
+                    cam_win.destroy()
+                    return
+
+                #  Show full camera feed 
+                rgb_frame = cv2.cvtColor(my_frame, cv2.COLOR_BGR2RGB)
+                pil_frame = Image.fromarray(rgb_frame).resize((480, 360))
+                tk_frame = ImageTk.PhotoImage(pil_frame)
+                feed_lbl.config(image=tk_frame)
+                feed_lbl.image = tk_frame   # keep reference
+
+                #  Detect and show cropped face 
+                gray = cv2.cvtColor(my_frame, cv2.COLOR_BGR2GRAY)
+                faces = face_classifier.detectMultiScale(gray, 1.3, 5)
+
+                for (x, y, w, h) in faces:
+                    img_id += 1
+                    face_crop = my_frame[y:y+h, x:x+w]
+                    face_resized = cv2.resize(face_crop, (200, 200))
+                    face_gray = cv2.cvtColor(face_resized, cv2.COLOR_BGR2GRAY)
+
+                    # Save image to disk
                     file_name_path = f"data/user.{student_id}.{img_id}.jpg"
+                    cv2.imwrite(file_name_path, face_gray)
 
-                    cv2.imwrite(file_name_path,face)
-                    cv2.putText(face,str(img_id),(50, 50),cv2.FONT_HERSHEY_COMPLEX,2,(0,255,0),2)
-                    cv2.imshow("Cropped Face",face)
+                    # Draw count on the preview
+                    preview = cv2.cvtColor(face_gray, cv2.COLOR_GRAY2RGB)
+                    cv2.putText(preview, str(img_id), (10, 30),
+                                cv2.FONT_HERSHEY_COMPLEX, 1, (0, 255, 0), 2)
+
+                    pil_crop = Image.fromarray(preview)
+                    tk_crop = ImageTk.PhotoImage(pil_crop)
+                    crop_lbl.config(image=tk_crop)
+                    crop_lbl.image = tk_crop
+
                     print(f"Captured image {img_id}/100")
+                    break   # one face per frame is enough
 
-                if cv2.waitKey(1)==13 or img_id==100:
-                    break
+                # Update status label
+                status_lbl.config(
+                    text=f"Capturing... {img_id}/100 images  |  Press 'Stop / Done' to finish early"
+                )
 
-            cap.release()
-            cv2.destroyAllWindows()
-            messagebox.showinfo("Result",f"Generating data set completed!\nCaptured {img_id} images.")
-            self.reset_data()
+                # Schedule next frame after 30 ms
+                cam_win.after(30, capture_loop)
+
+            # Start the loop
+            cam_win.after(30, capture_loop)
 
         except Exception as e:
             messagebox.showerror("Error",f"Due to:{str(e)}",parent=self.root)

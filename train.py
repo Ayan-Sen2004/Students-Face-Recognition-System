@@ -6,6 +6,22 @@ from tkinter import messagebox
 import cv2
 import os
 
+
+def create_lbph_recognizer():
+    """Create an LBPH recognizer across OpenCV API variants."""
+    face_module = getattr(cv2, "face", None)
+    if face_module is None:
+        return None
+
+    if hasattr(face_module, "LBPHFaceRecognizer_create"):
+        return face_module.LBPHFaceRecognizer_create()
+
+    lbph_cls = getattr(face_module, "LBPHFaceRecognizer", None)
+    if lbph_cls and hasattr(lbph_cls, "create"):
+        return lbph_cls.create()
+
+    return None
+
 # Making class
 class Train:
     def __init__(self, root):
@@ -18,7 +34,7 @@ class Train:
         title_lbl.place(x=0,y=0,width=1552,height=45)
 
 
-        # ----- Animated GIF Top -------
+        # Animated GIF Top 
         self.canvas = Canvas(self.root, width=1532, height=325)
         self.canvas.place(x=0, y=46, width=1535, height=300)
 
@@ -33,7 +49,7 @@ class Train:
         # Function to animate GIF
         self.animate_gif()
 
-        #--->> GIF End <<----
+        # GIF End 
         
 
         # Bottam image
@@ -46,83 +62,131 @@ class Train:
 
         # Button
         b1_1 = Button(f_lbl, text="TRAIN DATA",command=self.train_classifire ,cursor="hand2",font=("times new roman", 15, "bold"),bg="#E21EE9", fg="white")
-
         b1_1.place(relx=0.5, rely=0.8, anchor="center", width=220, height=40)
 
 
-
+    # Train classifier
     def train_classifire(self):
         data_dir = r"D:\Student Face Recog system\data"
         
-        # Check if directory exists
         if not os.path.exists(data_dir):
             messagebox.showerror("Error", f"Data directory not found: {data_dir}")
             return
             
-        path=[os.path.join(data_dir, file) for file in os.listdir(data_dir)]
+        path = [os.path.join(data_dir, file) for file in os.listdir(data_dir)]
 
-        faces=[]
-        ids=[]
-        
-        # Dictionary to map registration numbers to numeric IDs
+        if len(path) == 0:
+            messagebox.showerror("Error", "No images found in the data folder!\nPlease capture photo samples first.")
+            return
+
+        # Tkinter progress window (replaces cv2.imshow)
+        prog_win = Toplevel(self.root)
+        prog_win.title("Training in Progress...")
+        prog_win.resizable(False, False)
+        prog_win.grab_set()   # modal
+
+        Label(prog_win, text="Training Face Recognition Model",
+              font=("times new roman", 14, "bold"),
+              bg="#001f3f", fg="cyan").pack(fill=X)
+
+        preview_lbl = Label(prog_win, bg="black", width=200, height=200)
+        preview_lbl.pack(padx=20, pady=10)
+
+        status_lbl = Label(prog_win,
+                           text="Starting...",
+                           font=("times new roman", 11),
+                           bg="white")
+        status_lbl.pack(fill=X, padx=10)
+
+        progress_bar = ttk.Progressbar(prog_win, length=400,
+                                       mode="determinate",
+                                       maximum=len(path))
+        progress_bar.pack(padx=20, pady=10)
+
+        prog_win.update()
+
+        # Process images
+        faces = []
+        ids = []
         reg_to_id = {}
         next_id = 0
+        processed = 0
 
-        for image in path:
+        for image_path in path:
             try:
-                img=Image.open(image).convert('L') # Gray scale image
-                imageNp=np.array(img,'uint8')
+                img = Image.open(image_path).convert('L')
+                imageNp = np.array(img, 'uint8')
                 
-                filename = os.path.split(image)[1]
+                filename = os.path.split(image_path)[1]
                 parts = filename.split('.')
                 
-                # Check if file format is correct: user.REGISTRATION.NUMBER.jpg
                 if len(parts) >= 3:
-                    reg_number = parts[1]  # Get registration number as string
+                    reg_number = parts[1]
                     
-                    # Map registration number to a numeric ID
                     if reg_number not in reg_to_id:
                         reg_to_id[reg_number] = next_id
                         next_id += 1
                     
-                    id = reg_to_id[reg_number]
-                    
+                    numeric_id = reg_to_id[reg_number]
                     faces.append(imageNp)
-                    ids.append(id)
-                    cv2.imshow("Training", imageNp)
-                    cv2.waitKey(1)
+                    ids.append(numeric_id)
+
+                    pil_preview = Image.fromarray(imageNp).resize((200, 200))
+                    tk_preview = ImageTk.PhotoImage(pil_preview)
+                    preview_lbl.config(image=tk_preview)
+                    preview_lbl.image = tk_preview
+
                 else:
                     print(f"Skipping invalid filename format: {filename}")
                     
             except Exception as e:
-                print(f"Error processing {image}: {str(e)}")
+                print(f"Error processing {image_path}: {str(e)}")
                 continue
 
-        cv2.destroyAllWindows()
-        
-        # Check if we have training data
+            processed += 1
+            progress_bar["value"] = processed
+            status_lbl.config(
+                text=f"Processing image {processed}/{len(path)} — {filename}"
+            )
+            prog_win.update()
+
         if len(faces) == 0:
+            prog_win.destroy()
             messagebox.showerror("Error", "No valid training images found!\nMake sure images are in the 'data' folder.")
             return
 
-        ids=np.array(ids)
+        ids = np.array(ids)
 
-        # Train the classifier and save
-        clf=cv2.face.LBPHFaceRecognizer_create()
-        clf.train(faces,ids)
+        status_lbl.config(text="Building model — please wait...")
+        prog_win.update()
+
+        clf = create_lbph_recognizer()
+        if clf is None:
+            prog_win.destroy()
+            messagebox.showerror(
+                "OpenCV Error",
+                "LBPH face recognizer is not available in your OpenCV installation.\n\n"
+                "Install/repair opencv-contrib-python to enable training.",
+            )
+            return
+
+        clf.train(faces, ids)
         clf.write("classifier.xml")
         
-        # Save the registration number mapping
         import pickle
         with open("reg_to_id.pkl", "wb") as f:
             pickle.dump(reg_to_id, f)
-        
-        messagebox.showinfo("Result", f"Training dataset completed!\nTrained on {len(faces)} images from {len(reg_to_id)} students.")
+
+        prog_win.destroy()
+        messagebox.showinfo(
+            "Result",
+            f"Training dataset completed!\nTrained on {len(faces)} images from {len(reg_to_id)} students."
+        )
 
     def animate_gif(self):
         self.frame_index = (self.frame_index + 1) % len(self.frames)
         self.canvas.itemconfig(self.bg_image, image=self.frames[self.frame_index])
-        self.root.after(50, self.animate_gif)  # Adjust speed (lower = faster)
+        self.root.after(50, self.animate_gif)
 
 if __name__=="__main__":
     root=Tk()

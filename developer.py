@@ -28,14 +28,14 @@ class Developer:
             bg_img4 = Label(self.root, bg="#1a1a2e")
             bg_img4.place(x=0, y=50, width=1552, height=750)
 
-        # Developer data - NOW 8 DEVELOPERS
+        # Developer data
         developers = [
             {
-                "name": "Ayan Sen",
+                "name": "Madhumita Maity",
                 "role": "Lead Developer",
-                "linkedin": "https://www.linkedin.com/in/ayan-sen-5507702a4",
-                "github": "https://github.com/Hii-Ayan933",
-                "photo_path": r"D:\Student Face Recog system\Images\Dev Ayan.jpg"
+                "linkedin": "https://in.linkedin.com/in/madhumita-maity-b8b08038a",
+                "github": "https://github.com/Madhumita200540",
+                "photo_path": r"D:\Student Face Recog system\Images\Madhumita ai.jpg"
             },
             {
                 "name": "Shibaji Dhibar",
@@ -52,11 +52,11 @@ class Developer:
                 "photo_path": r"D:\Student Face Recog system\Images\Rupam pic.jpg"
             },
             {
-                "name": "Madhumita Maity",
+                "name": "Ayan Sen",
                 "role": "Frontend Developer",
-                "linkedin": "https://in.linkedin.com/in/madhumita-maity-b8b08038a",
-                "github": "https://github.com/madhumita-maity",
-                "photo_path": r"D:\Student Face Recog system\Images\Madhumita ai.jpg"
+                "linkedin": "https://www.linkedin.com/in/ayan-sen-5507702a4/",
+                "github": "https://github.com/Ayan-Sen2004",
+                "photo_path": r"D:\Student Face Recog system\Images\Dev Ayan.jpg"
             },
             {
                 "name": "Pranab Garai",
@@ -88,8 +88,8 @@ class Developer:
             }
         ]
 
-        # Create developer cards directly on background
-        # 4 cards per row layout (CHANGED FROM 3 TO 4)
+        
+        # 4 cards per row layout
         positions = [
             (50, 80), (410, 80), (770, 80), (1130, 80),      # Row 1 - 4 cards
             (50, 420), (410, 420), (770, 420), (1130, 420)   # Row 2 - 4 cards
@@ -101,7 +101,6 @@ class Developer:
                 self.create_developer_card(self.root, dev, x, y)
 
     def create_developer_card(self, parent, dev_info, x, y):
-        # Create a frame for the card (SMALLER WIDTH: 340 instead of 400)
         card_frame = Frame(parent, bd=3, relief=RIDGE, bg='#1a1a2e')
         card_frame.place(x=x, y=y, width=340, height=310)
 
@@ -109,7 +108,6 @@ class Developer:
         photo_frame = Frame(card_frame, bg='#1a1a2e')
         photo_frame.pack(pady=10)
 
-        # Load and display photo (SMALLER: 130x130 instead of 150x150)
         try:
             if dev_info["photo_path"] and os.path.exists(dev_info["photo_path"]):
                 img = Image.open(dev_info["photo_path"])
@@ -121,26 +119,19 @@ class Developer:
             photo = ImageTk.PhotoImage(img)
             
             photo_label = Label(photo_frame, image=photo, bg='#1a1a2e')
-            photo_label.image = photo  # Keep a reference
+            photo_label.image = photo  
             photo_label.config(bg='#1a1a2e')
             photo_label.pack()
         except:
-            # Fallback: text-based photo placeholder
-            placeholder = Label(photo_frame, text=dev_info["name"][0], 
-                              font=("times new roman", 50, "bold"),
-                              bg="#0f3460", fg="white", width=5, height=2)
+            
+            placeholder = Label(photo_frame, text=dev_info["name"][0], font=("times new roman", 50, "bold"),bg="#0f3460", fg="white", width=5, height=2)
             placeholder.pack()
 
-        # Name (SMALLER FONT: 16 instead of 18)
-        name_label = Label(card_frame, text=dev_info["name"], 
-                          font=("times new roman", 16, "bold"),
-                          fg="#BAF530", bg='#1a1a2e')
+        name_label = Label(card_frame, text=dev_info["name"], font=("times new roman", 16, "bold"),fg="#BAF530", bg='#1a1a2e')
         name_label.pack(pady=5)
 
         # Role (SMALLER FONT: 11 instead of 12)
-        role_label = Label(card_frame, text=dev_info["role"], 
-                          font=("times new roman", 11, "italic"),
-                          fg="#e94560", bg='#1a1a2e')
+        role_label = Label(card_frame, text=dev_info["role"], font=("times new roman", 11, "italic"),fg="#e94560", bg='#1a1a2e')
         role_label.pack(pady=2)
 
         # Links frame

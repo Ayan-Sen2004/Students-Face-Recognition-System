@@ -8,6 +8,22 @@ import os
 import pickle
 from datetime import datetime
 
+
+def create_lbph_recognizer():
+    """Create an LBPH recognizer across OpenCV API variants."""
+    face_module = getattr(cv2, "face", None)
+    if face_module is None:
+        return None
+
+    if hasattr(face_module, "LBPHFaceRecognizer_create"):
+        return face_module.LBPHFaceRecognizer_create()
+
+    lbph_cls = getattr(face_module, "LBPHFaceRecognizer", None)
+    if lbph_cls and hasattr(lbph_cls, "create"):
+        return lbph_cls.create()
+
+    return None
+
 # Making class
 class Face_Recognition:
     def __init__(self, root):
@@ -81,7 +97,7 @@ class Face_Recognition:
             print(f"Attendance already marked for {name} ({reg})")
             return False
 
-    #===== Face Recognition ====== 
+    # Face Recognition
     def face_recog(self):
         # Check if classifier exists
         if not os.path.exists("classifier.xml"):
@@ -168,7 +184,16 @@ class Face_Recognition:
             messagebox.showerror("Error", "haarcascade_frontalface_default.xml not found!", parent=self.root)
             return
             
-        clf = cv2.face.LBPHFaceRecognizer_create()
+        clf = create_lbph_recognizer()
+        if clf is None:
+            messagebox.showerror(
+                "OpenCV Error",
+                "LBPH face recognizer is not available in your OpenCV installation.\n\n"
+                "Install/repair opencv-contrib-python, then train data again.",
+                parent=self.root
+            )
+            return
+
         clf.read("classifier.xml")  
         print("\n" + "="*50)
         print("Face Recognition Started!")
@@ -207,9 +232,8 @@ class Face_Recognition:
         finally:
             video_cap.release()
             cv2.destroyAllWindows()
-            print("\n" + "="*50)
             print("Face Recognition Stopped")
-            print("="*50 + "\n")
+            
 
 
 if __name__=="__main__":

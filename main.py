@@ -20,14 +20,10 @@ class Face_Recognition_System:
         self.root.geometry("1552x790+0+0")
         self.root.title("Face Recognition System")
 
-        
-        #self.root.bind("<Escape>", lambda e: self.root.attributes("-fullscreen", False))
-
 
         # Heading 
         title_lbl=Label(text="FACE RECOGNITION ATTENDANCE SYSTEM",font=("times new roman",35,"bold"),bg="#001f3f", fg="cyan")
         title_lbl.place(x=0,y=0,width=1552,height=45)
-
 
         # Setting top 3 images 
         # 1st Image 
@@ -54,7 +50,6 @@ class Face_Recognition_System:
         f_lbl=Label(self.root,image=self.photoimg3)
         f_lbl.place(x=1020,y=48, width=530, height=130)
 
-
         # ----- Animated GIF Background -------
         self.canvas = Canvas(self.root, width=1552, height=650)
         self.canvas.place(x=0, y=175, width=1552, height=650)
@@ -70,12 +65,10 @@ class Face_Recognition_System:
         # Function to animate GIF
         self.animate_gif()
 
-        #--->> GIF End <<----
-
+        #GIF End 
 
         """ Buttons are starting from hare"""
 
-        
         # Student Button
         img4=Image.open("D:/Student Face Recog system/Images/Students_button.jpeg")
         img4=img4.resize((220, 220),Image.Resampling.LANCZOS)
@@ -190,7 +183,7 @@ class Face_Recognition_System:
         os.startfile("data")
 
 
-    # ======= Functions buttons =======
+    # Functions buttons 
 
     # Developer button fun
     def developer_details(self):
